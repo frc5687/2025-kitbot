@@ -1,153 +1,119 @@
 package org.frc5687.robot.subsystems.algaearm;
 
+import static edu.wpi.first.units.Units.Radians;
+import static edu.wpi.first.units.Units.RevolutionsPerSecond;
 import static edu.wpi.first.units.Units.Rotations;
 import static edu.wpi.first.units.Units.Volts;
 
+import com.ctre.phoenix.motorcontrol.TalonSRXControlMode;
+import com.ctre.phoenix.motorcontrol.can.TalonSRX;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.CANrangeConfiguration;
+import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
-import com.ctre.phoenix6.controls.VoltageOut;
+import com.ctre.phoenix6.controls.PositionTorqueCurrentFOC;
+import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.CANrange;
 import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.FeedbackSensorSourceValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
 import com.ctre.phoenix6.signals.UpdateModeValue;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.filter.Debouncer.DebounceType;
-import edu.wpi.first.math.filter.LinearFilter;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.trajectory.TrapezoidProfile;
+import edu.wpi.first.math.util.Units;
 import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.wpilibj.motorcontrol.VictorSP;
+import edu.wpi.first.units.measure.AngularVelocity;
+
 import org.frc5687.robot.Constants;
 import org.frc5687.robot.RobotMap;
+import org.frc5687.robot.subsystems.SubsystemIO;
 import org.frc5687.robot.util.CTREUtil;
+import org.frc5687.robot.util.EpilogueLog;
+import org.frc5687.robot.util.TunableDouble;
 
-public class HardwareAlgaeArmIO implements AlgaeArmIO {
+public class HardwareAlgaeArmIO implements SubsystemIO<AlgaeInputs, AlgaeOutputs>, EpilogueLog {
+    private final TalonFX _pivotMotor;
+    private final TalonFX _outerWheelMotor;
+    private final TalonSRX _innerWheelMotor;
+
+    private final PositionTorqueCurrentFOC _pivotFOC = new PositionTorqueCurrentFOC(0);
+    private final VelocityTorqueCurrentFOC _wheelFOC = new VelocityTorqueCurrentFOC(0).withUpdateFreqHz(1000.0);
+
     private final CANcoder _cancoder;
-    private final VictorSP _pivotMotor;
-    private final TalonFX _wheelMotor;
-
-    private final ProfiledPIDController _controller;
-
-    // private final ProximitySensor _algaeDetectionSensor;
-
-    private final LinearFilter _angularVelocityFilter;
-    private static final DCMotor BAG = DCMotor.getBag(1);
-    private double _voltageCommand;
     private final StatusSignal<Angle> _absoluteAngle;
+    private final StatusSignal<AngularVelocity> _wheelRPM;
+    private final CANrange _canRange;
+    private final StatusSignal<Boolean> _isDetected;
     private final Debouncer _debouncer;
-    private final Debouncer _debouncer2;
 
-    private final TrapezoidProfile.Constraints fastConstraints;
+    private final TunableDouble pivot_kP = new TunableDouble("AlgaeArm", "Pivot kP", 450);
+    private final TunableDouble pivot_kD = new TunableDouble("AlgaeArm", "Pivot kD", 15);
+    private final TunableDouble pivot_kG = new TunableDouble("AlgaeArm", "Pivot Gravity Feedforward", 5);
 
-    private final VoltageOut _wheelVoltageRequest;
+    private final TunableDouble wheel_kP = new TunableDouble("AlgaeArm", "Wheel kP", 2);
+    private final TunableDouble wheel_kV = new TunableDouble("AlgaeArm", "Wheel kV", 1.6);
+
+    private double gravityFeedforward;
 
     public HardwareAlgaeArmIO() {
-        _cancoder = new CANcoder(RobotMap.CAN.CANCODER.ALGAE_ENCODER, "CANivore");
-        _pivotMotor = new VictorSP(RobotMap.PWM.ALGAE_PIVOT_MOTOR);
-        _wheelMotor = new TalonFX(RobotMap.CAN.TALONFX.ALGAE_WHEEL, "CANivore");
-        _debouncer = new Debouncer(0.050, DebounceType.kRising);
-        _debouncer2 = new Debouncer(0.200, DebounceType.kFalling);
-        // _algaeDetectionSensor = new ProximitySensor(RobotMap.DIO.ALGAE_SENSOR);
-
-        fastConstraints =
-                new TrapezoidProfile.Constraints(
-                        Constants.AlgaeArm.MAX_VELOCITY_RAD_PER_SEC,
-                        Constants.AlgaeArm.MAX_ACCELERATION_RAD_PER_SEC_SQUARED);
-
-        _controller =
-                new ProfiledPIDController(
-                        Constants.AlgaeArm.kP, Constants.AlgaeArm.kI, Constants.AlgaeArm.kD, fastConstraints);
-
-        _controller.setTolerance(0.01);
-        _pivotMotor.setInverted(Constants.AlgaeArm.PIVOT_MOTOR_INVERTED);
-        _angularVelocityFilter =
-                LinearFilter.singlePoleIIR(
-                        Constants.AlgaeArm.FILTER_TIME_CONSTANT, Constants.UPDATE_PERIOD);
-        _voltageCommand = 0;
-        _wheelVoltageRequest = new VoltageOut(0).withEnableFOC(true);
-
+        // cancoder
+        _cancoder = new CANcoder(RobotMap.CAN.CANCODER.ALGAE_ENCODER, Constants.AlgaeArm.CANBUS);
         configureCancoder();
-        configureMotor(_wheelMotor, Constants.AlgaeArm.WHEEL_MOTOR_INVERTED);
-
         _absoluteAngle = _cancoder.getAbsolutePosition();
-        _controller.reset(getAngleRads());
+
+        _canRange = new CANrange(RobotMap.CAN.CANRANGE.ALGAE_ARM, Constants.AlgaeArm.CANBUS);
+        configureCanrange(_canRange);
+        _isDetected = _canRange.getIsDetected();
+
+        _debouncer = new Debouncer(0, DebounceType.kBoth);
+
+        _pivotMotor = new TalonFX(RobotMap.CAN.TALONFX.ALGAE_PIVOT, Constants.AlgaeArm.CANBUS);
+        configureMotor(_pivotMotor, true, true);
+        _pivotMotor.getConfigurator().apply(new Slot0Configs().withKP(pivot_kP.get()).withKD(pivot_kD.get()));
+
+        _outerWheelMotor = new TalonFX(RobotMap.CAN.TALONFX.ALGAE_OUTER_WHEEL, Constants.AlgaeArm.CANBUS);
+        configureMotor(_outerWheelMotor, true, false);
+        _outerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKV(wheel_kV.get()));
+        _wheelRPM = _outerWheelMotor.getVelocity();
+
+        _innerWheelMotor = new TalonSRX(RobotMap.CAN.TALONSRX.ALGAE_INNER_WHEEL);
     }
 
-    private double processSafeAngle(double desiredAngle) {
-        return MathUtil.clamp(desiredAngle, Constants.AlgaeArm.MIN_ANGLE, Constants.AlgaeArm.MAX_ANGLE);
-    }
-
-    private double calculateFeedForward(double angle) {
-        return ((Constants.AlgaeArm.ARM_LENGTH / 2.0)
-                        * (Constants.AlgaeArm.GEARBOX.rOhms * Constants.AlgaeArm.ARM_MASS * 9.81)
-                        / (Constants.AlgaeArm.GEAR_RATIO * Constants.AlgaeArm.GEARBOX.KtNMPerAmp))
-                * Math.cos(angle);
-    }
 
     @Override
     public void updateInputs(AlgaeInputs inputs) {
-        StatusSignal.refreshAll(_absoluteAngle);
-        double radiansPerSecond =
-                new Rotation2d(inputs.angleRads)
-                        .minus(new Rotation2d(getAngleRads()))
-                        .div(Constants.UPDATE_PERIOD)
-                        .getRadians();
-        inputs.angleRads = getAngleRads();
-
-        
-        inputs.angularVelocityRadPerSec = _angularVelocityFilter.calculate(radiansPerSecond);
-        inputs.motorCurrent =
-                BAG.getCurrent(
-                        /* FIXME should there be a negative here because of encoder flipping? this actually matters i think - xavier */ inputs
-                                        .angularVelocityRadPerSec
-                                * Constants.AlgaeArm.GEAR_RATIO,
-                        _voltageCommand);
-        inputs.motorTorque = BAG.getTorque(inputs.motorCurrent);
-        inputs.armTorque = inputs.motorTorque * Constants.AlgaeArm.GEAR_RATIO;
-        inputs.isEncoderConnected = _cancoder.isConnected();
+        StatusSignal.refreshAll(_absoluteAngle, _isDetected, _wheelRPM);
+        inputs.angleRads = _absoluteAngle.getValue().in(Radians);
+        inputs.algaeDetected = _debouncer.calculate(_isDetected.getValue());
+        inputs.outerWheelRPM = _wheelRPM.getValue().in(RevolutionsPerSecond) * 60;
+        gravityFeedforward = Math.cos(inputs.angleRads) * pivot_kG.get();
     }
 
     @Override
     public void writeOutputs(AlgaeOutputs outputs) {
-        double currentAngle = getAngleRads();
-        double safeAngle = processSafeAngle(outputs.desiredAngleRad);
-        // calculateShortestPath(currentAngle);
-
-        _controller.setGoal(safeAngle);
-
-        double pidOutput = _controller.calculate(currentAngle);
-        double ffOutput = calculateFeedForward(currentAngle);
-
-        double totalVoltage = MathUtil.clamp(pidOutput + ffOutput, -12.0, 12.0);
-
-        outputs.voltageCommand = totalVoltage;
-        outputs.controllerOutput = pidOutput;
-
-        _voltageCommand = totalVoltage;
-        _pivotMotor.setVoltage(totalVoltage);
-        _wheelMotor.setControl(_wheelVoltageRequest.withOutput(outputs.wheelVoltageCommand));
-        // _wheelMotor.set(-0.5);
-    }
-
-    private double getAngleRads() {
-        return _absoluteAngle.getValueAsDouble() * 2.0 * Math.PI;
+        _pivotMotor.setControl(_pivotFOC.withPosition(Units.radiansToRotations(outputs.setpoint.armAngle)).withFeedForward(gravityFeedforward));
+        _outerWheelMotor.setControl(_wheelFOC.withVelocity(outputs.outerWheelRPM / 60));
+        _innerWheelMotor.set(TalonSRXControlMode.PercentOutput, outputs.innerWheelVolts / 12);
+        if (pivot_kP.hasChanged() || pivot_kD.hasChanged()) {
+            // update pivot motor pid
+            _pivotMotor.getConfigurator().apply(new Slot0Configs().withKP(pivot_kP.get()).withKD(pivot_kD.get()));
+        }
+        if (wheel_kP.hasChanged() || wheel_kV.hasChanged()) {
+            // update wheel pid
+            _outerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKV(wheel_kV.get()));
+        }
     }
 
     private void configureCancoder() {
         var _cancoderConfigs = new CANcoderConfiguration();
-        _cancoderConfigs.MagnetSensor.withAbsoluteSensorDiscontinuityPoint(Rotations.of(1));
+        _cancoderConfigs.MagnetSensor.withAbsoluteSensorDiscontinuityPoint(Rotations.of(0.5));
         _cancoderConfigs.MagnetSensor.MagnetOffset = Constants.AlgaeArm.ENCODER_OFFSET;
         _cancoderConfigs.MagnetSensor.SensorDirection = SensorDirectionValue.Clockwise_Positive;
         _cancoder.getConfigurator().apply(_cancoderConfigs);
-        // CTREUtil.applyConfiguration(_cancoder, _cancoderConfigs);
     }
 
     private void configureCanrange(CANrange range) {
@@ -155,31 +121,30 @@ public class HardwareAlgaeArmIO implements AlgaeArmIO {
         canrangeConfigs.ToFParams.UpdateMode = UpdateModeValue.ShortRange100Hz;
         canrangeConfigs.FovParams.FOVRangeX = 7;
         canrangeConfigs.FovParams.FOVRangeY = 7;
-        canrangeConfigs.ProximityParams.ProximityThreshold = 0.15;
-        // canrangeConfigs.ProximityParams.ProximityHysteresis = 0.1;
+        canrangeConfigs.ProximityParams.ProximityThreshold = 0.08;
+        canrangeConfigs.ProximityParams.ProximityHysteresis = 0.02;
         range.getConfigurator().apply(canrangeConfigs);
     }
 
-    private void configureMotor(TalonFX motor, boolean isInverted) {
+    private void configureMotor(TalonFX motor, boolean isInverted, boolean attachCANcoder) {
         var config = new TalonFXConfiguration();
 
-        config.MotorOutput.NeutralMode = NeutralModeValue.Brake;
+        config.MotorOutput.NeutralMode = NeutralModeValue.Coast;
         config.MotorOutput.Inverted =
                 isInverted ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;
 
         config.Voltage.withPeakForwardVoltage(Volts.of(12)).withPeakReverseVoltage(Volts.of(-12));
-
-        config.CurrentLimits.SupplyCurrentLimitEnable = true;
-        config.CurrentLimits.SupplyCurrentLimit = Constants.AlgaeArm.WHEEL_CURRENT_LIMIT;
-
-        // motor.getConfigurator().apply(config);
+        if (attachCANcoder) {
+            config.Feedback.FeedbackRemoteSensorID = RobotMap.CAN.CANCODER.ALGAE_ENCODER;
+            config.Feedback.RotorToSensorRatio = Constants.AlgaeArm.PIVOT_GEAR_RATIO;
+            config.Feedback.FeedbackSensorSource = FeedbackSensorSourceValue.RemoteCANcoder;
+        }
         CTREUtil.applyConfiguration(motor, config);
     }
 
+
     @Override
-    public void setPID(double kP, double kI, double kD, double kV, double kS, double kA, double kG) {
-        _controller.setP(kP);
-        _controller.setD(kD);
-        _controller.setI(kI);
+    public String getLogBase() {
+        return "AlgaeArm";
     }
 }

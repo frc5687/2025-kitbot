@@ -19,7 +19,6 @@ public class SimSwerveModuleIO implements SwerveModuleIO {
     private final PIDController _steerController;
 
     private final double _driveGearRatio;
-    private final double _wheelCircumference;
 
     private boolean _driveClosedLoop = false;
     private boolean _steerClosedLoop = false;
@@ -50,7 +49,6 @@ public class SimSwerveModuleIO implements SwerveModuleIO {
                         DCMotor.getKrakenX60Foc(1));
 
         _wheelRadius = config.wheelRadius();
-        _wheelCircumference = 2 * Math.PI * config.wheelRadius();
         _steerController.enableContinuousInput(-Math.PI, Math.PI);
     }
 

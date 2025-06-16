@@ -1,42 +1,33 @@
 package org.frc5687.robot.subsystems.drive;
 
-import static edu.wpi.first.units.Units.Volts;
-
-import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.config.ModuleConfig;
-import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
-import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 import com.pathplanner.lib.util.DriveFeedforwards;
 import com.pathplanner.lib.util.swerve.SwerveSetpoint;
 import com.pathplanner.lib.util.swerve.SwerveSetpointGenerator;
 
-import edu.wpi.first.epilogue.Logged;
-import edu.wpi.first.epilogue.Logged.Importance;
 import edu.wpi.first.epilogue.NotLogged;
+import edu.wpi.first.math.VecBuilder;
+import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
-import edu.wpi.first.math.kinematics.SwerveDriveOdometry;
-import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.units.Units;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import java.util.Optional;
+
 import org.frc5687.robot.Constants;
 import org.frc5687.robot.RobotContainer;
 import org.frc5687.robot.subsystems.OutliersSubsystem;
 
 public class DriveSubsystem extends OutliersSubsystem<DriveInputs, DriveOutputs> {
-    private final RobotContainer _container;
+    private SwerveDrivePoseEstimator _estimator;
     private final DriveIO _driveIO;
     @NotLogged private final SwerveDriveKinematics _kinematics;
-    @NotLogged private final SwerveDriveOdometry _odometry;
 
     private final Translation2d[] _moduleLocations;
     private final SwerveSetpointGenerator _setpointGenerator;
@@ -46,12 +37,10 @@ public class DriveSubsystem extends OutliersSubsystem<DriveInputs, DriveOutputs>
 
     public DriveSubsystem(RobotContainer container, DriveIO io, Translation2d[] moduleLocations) {
         super(container, io, new DriveInputs(), new DriveOutputs());
-        _container = container;
         _driveIO = io;
         _moduleLocations = moduleLocations;
 
-        _kinematics = new SwerveDriveKinematics(moduleLocations);
-        _odometry = new SwerveDriveOdometry(_kinematics, _inputs.yawPosition, _inputs.modulePositions);
+        _kinematics = new SwerveDriveKinematics(moduleLocations);        
 
         _robotConfig =
                 new RobotConfig(
@@ -86,29 +75,23 @@ public class DriveSubsystem extends OutliersSubsystem<DriveInputs, DriveOutputs>
 
     @Override
     protected void processInputs() {
-        _inputs.odometryPose = _odometry.update(_inputs.yawPosition, _inputs.modulePositions);
+        // initialize once we have the values.
+        if (_estimator == null) {
+            _estimator = new SwerveDrivePoseEstimator(_kinematics, _inputs.yawPosition, _inputs.modulePositions, Pose2d.kZero);
+            _estimator.setVisionMeasurementStdDevs(VecBuilder.fill(0.9, 0.9, 9.0));
+        } else {
+            _estimator.update(_inputs.yawPosition, _inputs.modulePositions);
+        }
     }
 
     @Override
     protected void periodic(DriveInputs inputs, DriveOutputs outputs) {
-        var alliance = DriverStation.getAlliance();
-        if (alliance.isPresent()) {
-            log("alliance", alliance.get());
-        } else {
-            log("alliance", "empty");
-        }
-
         updateSetpoint();
         outputs.desiredStates = _currentSetpoint.moduleStates();
     }
 
     public void setDesiredChassisSpeeds(ChassisSpeeds speeds) {
-        // if (_enableCOMLimiter) {
-        //     ChassisSpeeds limitedSpeeds = _comLimiter.limitSpeeds(speeds);
-        //     _outputs.desiredSpeeds = limitedSpeeds;
-        // } else {
         _outputs.desiredSpeeds = speeds;
-        // }
     }
 
     private void updateSetpoint() {
@@ -117,8 +100,8 @@ public class DriveSubsystem extends OutliersSubsystem<DriveInputs, DriveOutputs>
                         _currentSetpoint, _outputs.desiredSpeeds, Constants.UPDATE_PERIOD);
     }
 
-    public Rotation2d getHeading() {
-        return _inputs.yawPosition;
+    public Rotation2d getEstimatedHeading() {
+        return getEstimatedPosition().getRotation();
     }
 
     public void zeroIMU() {
@@ -130,24 +113,12 @@ public class DriveSubsystem extends OutliersSubsystem<DriveInputs, DriveOutputs>
         }
     }
 
-    public double getAngularVelocityYaw() {
-        return _inputs.yawVelocityRadPerSec;
+    public void addVisionMeasurement(Pose2d visionRobotPoseMeters, double timestamps) {
+        _estimator.addVisionMeasurement(visionRobotPoseMeters, timestamps);
     }
 
-    public ChassisSpeeds getMeasuredChassisSpeeds() {
-        return _kinematics.toChassisSpeeds(_inputs.measuredStates);
-    }
-
-    public SwerveDriveKinematics getKinematics() {
-        return _kinematics;
-    }
-
-    public Translation2d[] getModuleLocations() {
-        return _moduleLocations;
-    }
-
-    public SwerveModulePosition[] getModulePositions() {
-        return _inputs.modulePositions;
+    public Pose2d getEstimatedPosition() {
+        return _estimator.getEstimatedPosition();
     }
 
     public void runCharacterization(double output) {

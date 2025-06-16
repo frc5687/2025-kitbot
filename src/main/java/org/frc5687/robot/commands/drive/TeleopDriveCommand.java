@@ -17,8 +17,6 @@ public class TeleopDriveCommand extends OutliersCommand {
     private final DoubleSupplier _rotationSupplier;
     private final BooleanSupplier _fieldRelativeSupplier;
 
-    private boolean _rightStickCentered;
-
     public TeleopDriveCommand(
             DriveSubsystem drive,
             DoubleSupplier xSupplier,
@@ -30,7 +28,6 @@ public class TeleopDriveCommand extends OutliersCommand {
         _ySupplier = ySupplier;
         _rotationSupplier = rotationSupplier;
         _fieldRelativeSupplier = fieldRelativeSupplier;
-        _rightStickCentered = true;
         addRequirements(drive);
     }
 
@@ -38,9 +35,9 @@ public class TeleopDriveCommand extends OutliersCommand {
     public void execute(double timestamp) {
         // Calculate chassis speeds
         Optional<Alliance> alliance = DriverStation.getAlliance();
-        Rotation2d relativeHeading = _drive.getHeading();
+        Rotation2d relativeHeading = _drive.getEstimatedHeading();
         if (alliance.isPresent() && alliance.get() == Alliance.Red) {
-            relativeHeading = _drive.getHeading().rotateBy(Rotation2d.fromDegrees(180));
+            relativeHeading = _drive.getEstimatedHeading().rotateBy(Rotation2d.fromDegrees(180));
         }
         ChassisSpeeds chassisSpeeds =
                 _fieldRelativeSupplier.getAsBoolean()

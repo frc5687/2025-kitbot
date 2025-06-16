@@ -48,10 +48,10 @@ public class TeleopDriveWithSnapTo extends OutliersCommand {
     @Override
     public void execute(double timestamp) {
         Optional<Alliance> alliance = DriverStation.getAlliance();
-        Rotation2d relativeHeading = _drive.getHeading();
+        Rotation2d relativeHeading = _drive.getEstimatedHeading();
         if (alliance.isPresent()) {
             if (alliance.get() == Alliance.Red) {
-                relativeHeading = _drive.getHeading().rotateBy(Rotation2d.fromDegrees(180));
+                relativeHeading = _drive.getEstimatedHeading().rotateBy(Rotation2d.fromDegrees(180));
             }
         }
 

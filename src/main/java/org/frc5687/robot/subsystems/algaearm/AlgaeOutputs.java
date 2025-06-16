@@ -5,17 +5,11 @@ import org.frc5687.robot.util.BaseOutputs;
 
 public class AlgaeOutputs extends BaseOutputs {
     @Logged(name = "Desired Angle (rad)", importance = Logged.Importance.CRITICAL)
-    double desiredAngleRad = AlgaeState.BARGE_DROPOFF.getArmAngle();
+    public AlgaeSetpoint setpoint = AlgaeSetpoint.REEF;
 
-    @Logged(name = "Controller Output", importance = Logged.Importance.DEBUG)
-    double controllerOutput = 0.0;
+    @Logged(name = "Outer Wheel RPM", importance = Logged.Importance.DEBUG)
+    public double outerWheelRPM = 0.0;
 
-    @Logged(name = "Desired Voltage (V)", importance = Logged.Importance.CRITICAL)
-    double voltageCommand = 0.0;
-
-    @Logged(name = "Desired Voltage Feed Forward (V)", importance = Logged.Importance.DEBUG)
-    double voltageFeedForward = 0.0;
-
-    @Logged(name = "Wheel Voltage Command", importance = Logged.Importance.CRITICAL)
-    public double wheelVoltageCommand = 0.0;
+    @Logged(name = "Inner Wheel Voltage Command", importance = Logged.Importance.CRITICAL)
+    public double innerWheelVolts = 0.0;
 }

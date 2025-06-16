@@ -18,30 +18,36 @@ public class RobotMap {
 
             // Ordered in order of CAN connection in loop.
 
-            public static final int SOUTH_EAST_ROTATION = 1;
-            public static final int SOUTH_EAST_TRANSLATION = 0;
+            public static final int SOUTH_EAST_ROTATION = 0;
+            public static final int SOUTH_EAST_TRANSLATION = 1;
             public static final int NORTH_EAST_ROTATION = 2;
             public static final int NORTH_EAST_TRANSLATION = 3;
             public static final int NORTH_WEST_ROTATION = 4;
             public static final int NORTH_WEST_TRANSLATION = 5;
-            public static final int SOUTH_WEST_ROTATION = 7;
-            public static final int SOUTH_WEST_TRANSLATION = 6;
+            public static final int SOUTH_WEST_ROTATION = 6;
+            public static final int SOUTH_WEST_TRANSLATION = 7;
             
             public static final int EAST_ELEVATOR = 8;
             public static final int WEST_ELEVATOR = 9;
 
-            public static final int ALGAE_WHEEL = 50;
+            public static final int ALGAE_PIVOT = 10;
+            public static final int ALGAE_OUTER_WHEEL = 11;
+        }
 
-            
+        public static class TALONSRX {
+            public static final int ALGAE_INNER_WHEEL = 10;
         }
 
         public static class CANCODER {
-                public static final int ENCODER_SE = 0;
-                public static final int ENCODER_NE = 1;
-                public static final int ENCODER_NW = 2;
-                public static final int ENCODER_SW = 3;
-                public static final int ALGAE_ENCODER = 50;
+            public static final int ENCODER_SE = 0;
+            public static final int ENCODER_NE = 1;
+            public static final int ENCODER_NW = 2;
+            public static final int ENCODER_SW = 3;
+            public static final int ALGAE_ENCODER = 10;
+        }
 
+        public static class CANRANGE {
+            public static final int ALGAE_ARM = 0;
         }
 
         public static class PIGEON {
@@ -56,7 +62,6 @@ public class RobotMap {
      * unique.
      */
     public static class PWM {
-       public static final int ALGAE_PIVOT_MOTOR = 50;
     }
 
     /**
