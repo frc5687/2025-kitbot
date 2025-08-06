@@ -245,13 +245,13 @@ public class Constants {
 
         public class Elevator {
                 public static final String CANBUS = "DriveTrain";
-                public static final double ROTATIONS_PER_METER = 100; // FIXME real value
+                public static final double ROTATIONS_PER_METER = 50; // FIXME real value
                 public static final double MAX_HEIGHT = 1.0; // FIXME real value
         }
 
         public class AlgaeArm {
                 public static final String CANBUS = "DriveTrain";
-                public static final double ENCODER_OFFSET = 0.229;
+                public static final double ENCODER_OFFSET = 0.229-Units.radiansToRotations(1);
 
                 public static final double PIVOT_GEAR_RATIO = 125; // "🫣 it's like 150" - toby
                 public static final double MIN_ANGLE = -0.85;

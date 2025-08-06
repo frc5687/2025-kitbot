@@ -39,17 +39,16 @@ public class TeleopDriveCommand extends OutliersCommand {
         if (alliance.isPresent() && alliance.get() == Alliance.Red) {
             relativeHeading = _drive.getEstimatedHeading().rotateBy(Rotation2d.fromDegrees(180));
         }
-        ChassisSpeeds chassisSpeeds =
-                _fieldRelativeSupplier.getAsBoolean()
-                        ? ChassisSpeeds.fromFieldRelativeSpeeds(
-                                _xSupplier.getAsDouble(),
-                                _ySupplier.getAsDouble(),
-                                _rotationSupplier.getAsDouble(),
-                                relativeHeading)
-                        : new ChassisSpeeds(
-                                _xSupplier.getAsDouble(),
-                                _ySupplier.getAsDouble(),
-                                _rotationSupplier.getAsDouble());
+        ChassisSpeeds chassisSpeeds = _fieldRelativeSupplier.getAsBoolean()
+                ? ChassisSpeeds.fromFieldRelativeSpeeds(
+                        _xSupplier.getAsDouble(),
+                        _ySupplier.getAsDouble(),
+                        _rotationSupplier.getAsDouble(),
+                        relativeHeading)
+                : new ChassisSpeeds(
+                        _xSupplier.getAsDouble(),
+                        _ySupplier.getAsDouble(),
+                        _rotationSupplier.getAsDouble());
 
         _drive.setDesiredChassisSpeeds(chassisSpeeds);
     }

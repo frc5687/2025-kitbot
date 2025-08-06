@@ -4,10 +4,10 @@ import org.frc5687.robot.Constants;
 
 public enum ElevatorSetpoint {
     DOWN(0.0),
-    PROCESSOR(0.0),
+    PROCESSOR(0.05),
     L1(0.21),
     L2(0.64),
-    REEF(Constants.Elevator.MAX_HEIGHT);
+    BARGE(Constants.Elevator.MAX_HEIGHT);
 
     public final double height;
 

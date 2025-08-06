@@ -3,12 +3,12 @@ package org.frc5687.robot.subsystems.elevator;
 import org.frc5687.robot.RobotContainer;
 import org.frc5687.robot.subsystems.OutliersSubsystem;
 
-public class ElevatorSubsystem extends OutliersSubsystem<ElevatorInputs, ElevatorOutputs> {
-    private final ElevatorIO _elevatorIO;
+import edu.wpi.first.epilogue.Logged;
 
+public class ElevatorSubsystem extends OutliersSubsystem<ElevatorInputs, ElevatorOutputs> {
+    
     public ElevatorSubsystem(RobotContainer container, ElevatorIO io) {
         super(container, io, new ElevatorInputs(), new ElevatorOutputs());
-        _elevatorIO = io;
     }
 
     @Override
@@ -17,6 +17,7 @@ public class ElevatorSubsystem extends OutliersSubsystem<ElevatorInputs, Elevato
     @Override
     protected void periodic(ElevatorInputs inputs, ElevatorOutputs outputs) {}
 
+    @Logged
     public double getElevatorHeight() {
         return _inputs.heightMeters;
     }

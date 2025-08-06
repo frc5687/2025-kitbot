@@ -32,7 +32,7 @@ public abstract class OutliersSubsystem<Inputs extends BaseInputs, Outputs exten
 
         String inputLoggerName = _inputs.getClass().getSimpleName() + "Logger";
         String outputLoggerName = _outputs.getClass().getSimpleName() + "Logger";
-        // Hack in fucntinallity such that we can still use Epilogue for logging
+        // Hack in functionality such that we can still use Epilogue for logging
         try {
             inputLogger =
                     Class.forName("edu.wpi.first.epilogue.Epilogue")

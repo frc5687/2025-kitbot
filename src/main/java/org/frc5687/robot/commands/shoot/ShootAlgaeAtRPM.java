@@ -40,5 +40,4 @@ public class ShootAlgaeAtRPM extends OutliersCommand {
             return Timer.getFPGATimestamp() - _spinUpTime.get() > 1;
         }
     }
-    
 }

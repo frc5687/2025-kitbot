@@ -12,6 +12,7 @@ import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.CANrangeConfiguration;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.controls.MotionMagicTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.PositionTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.CANcoder;
@@ -50,12 +51,14 @@ public class HardwareAlgaeArmIO implements SubsystemIO<AlgaeInputs, AlgaeOutputs
     private final StatusSignal<Boolean> _isDetected;
     private final Debouncer _debouncer;
 
-    private final TunableDouble pivot_kP = new TunableDouble("AlgaeArm", "Pivot kP", 450);
-    private final TunableDouble pivot_kD = new TunableDouble("AlgaeArm", "Pivot kD", 15);
-    private final TunableDouble pivot_kG = new TunableDouble("AlgaeArm", "Pivot Gravity Feedforward", 5);
+    private final TunableDouble pivot_kP = new TunableDouble("AlgaeArm", "Pivot kP", 300);
+    private final TunableDouble pivot_kD = new TunableDouble("AlgaeArm", "Pivot kD", 35.25);
+    private final TunableDouble pivot_kG = new TunableDouble("AlgaeArm", "Pivot Gravity Feedforward", 2.8);
 
     private final TunableDouble wheel_kP = new TunableDouble("AlgaeArm", "Wheel kP", 2);
+    private final TunableDouble wheel_kI = new TunableDouble("AlgaeArm", "Wheel kI", 0.0);
     private final TunableDouble wheel_kV = new TunableDouble("AlgaeArm", "Wheel kV", 1.6);
+    private final TunableDouble wheel_kS = new TunableDouble("AlgaeArm", "Wheel kS", 0.0);
 
     private double gravityFeedforward;
 
@@ -77,7 +80,7 @@ public class HardwareAlgaeArmIO implements SubsystemIO<AlgaeInputs, AlgaeOutputs
 
         _outerWheelMotor = new TalonFX(RobotMap.CAN.TALONFX.ALGAE_OUTER_WHEEL, Constants.AlgaeArm.CANBUS);
         configureMotor(_outerWheelMotor, true, false);
-        _outerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKV(wheel_kV.get()));
+        _outerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKI(wheel_kI.get()).withKV(wheel_kV.get()).withKS(wheel_kS.get()));
         _wheelRPM = _outerWheelMotor.getVelocity();
 
         _innerWheelMotor = new TalonSRX(RobotMap.CAN.TALONSRX.ALGAE_INNER_WHEEL);
@@ -102,10 +105,11 @@ public class HardwareAlgaeArmIO implements SubsystemIO<AlgaeInputs, AlgaeOutputs
             // update pivot motor pid
             _pivotMotor.getConfigurator().apply(new Slot0Configs().withKP(pivot_kP.get()).withKD(pivot_kD.get()));
         }
-        if (wheel_kP.hasChanged() || wheel_kV.hasChanged()) {
+        if (wheel_kP.hasChanged() || wheel_kV.hasChanged() || wheel_kS.hasChanged() || wheel_kI.hasChanged()) {
             // update wheel pid
-            _outerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKV(wheel_kV.get()));
+            _outerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKI(wheel_kI.get()).withKV(wheel_kV.get()).withKS(wheel_kS.get()));
         }
+        log("arm setpoint (rad)", outputs.setpoint.armAngle);
     }
 
     private void configureCancoder() {
