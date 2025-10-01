@@ -20,7 +20,6 @@ public class GroundIntakeAlgae extends OutliersCommand{
     public void initialize() {
         _elevator.goToSetpoint(ElevatorSetpoint.DOWN);
         _arm.setInnerWheelVoltage(-12);
-        _arm.spinToRPM(-6000);
         _arm.goToSetpoint(AlgaeSetpoint.GROUND);
     }
 

@@ -56,7 +56,7 @@ public class RobotContainer implements EpilogueLog {
                         _drive,
                         () -> -modifyAxis(_oi.getDriverController().getLeftY()) * Constants.DriveTrain.MAX_MPS,
                         () -> -modifyAxis(_oi.getDriverController().getLeftX()) * Constants.DriveTrain.MAX_MPS,
-                        () -> modifyAxis(_oi.getDriverController().getRightX()) * Constants.DriveTrain.MAX_MPS,
+                        () -> modifyAxis(_oi.getDriverController().getRightX()) * Constants.DriveTrain.MAX_MPS * -1.0,
                         () -> true // Always field relative
                         ));
         // _elevator.setDefaultCommand();

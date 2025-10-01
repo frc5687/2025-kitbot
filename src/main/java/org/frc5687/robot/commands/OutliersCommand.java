@@ -13,7 +13,7 @@ public abstract class OutliersCommand extends Command {
     protected abstract void execute(double timestamp);
 
     @Override
-    public final void execute() {
+    public void execute() {
         double timestamp = Timer.getTimestamp() - _startTime;
         execute(timestamp);
     }

@@ -14,7 +14,11 @@ public class IdleAlgae extends OutliersCommand {
 
     @Override
     public void initialize() {
-        _arm.startIdle();
+        if(_arm.algaeDetected()){
+            _arm.startIdle();
+        }else{
+            _arm.startIdleNoAlgae();
+        }
     }
 
     @Override

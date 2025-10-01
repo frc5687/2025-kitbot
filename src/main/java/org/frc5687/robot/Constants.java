@@ -48,7 +48,7 @@ public class Constants {
                 // public static final double DRIVE_KA = 0; // sysid 0.131
                 public static final double DRIVE_CURRENT_LIMIT = 80.0;
 
-                public static final PIDConstants STEER_PID = new PIDConstants(4000, 0.0, 50.0); // 4000 kp, 50kd
+                public static final PIDConstants STEER_PID = new PIDConstants(400, 0.0, 40.0); // 4000 kp, 50kd
                 public static final PIDConstants SIM_STEER_PID = new PIDConstants(10, 0.0, 0.0); // 4000 kp, 50
 
                 public static final double STEER_KS = 0.0;
@@ -177,12 +177,12 @@ public class Constants {
                  */
                 public static final SwerveModuleConfig NW_CONFIG = SwerveModule.createModuleConfig("NW", 0.08935546875,
                                 false, false);
-                public static final SwerveModuleConfig NE_CONFIG = SwerveModule.createModuleConfig("NE", 0.4208984375,
+                public static final SwerveModuleConfig NE_CONFIG = SwerveModule.createModuleConfig("NE", 0.9208984375,
                                 false, false);
-                public static final SwerveModuleConfig SW_CONFIG = SwerveModule.createModuleConfig("SW", 0.359619140625,
+                public static final SwerveModuleConfig SW_CONFIG = SwerveModule.createModuleConfig("SW", 0.859619140625,
                                 false, false);
                 public static final SwerveModuleConfig SE_CONFIG = SwerveModule.createModuleConfig("SE",
-                                -0.406982421875, false, false);
+                -0.74267578125, false, false);
 
                 public static final SwerveModuleConfig SIM_NW_CONFIG = SwerveModule.createSimModuleConfig("NW",
                                 0.08935546875, false, false);
@@ -245,17 +245,18 @@ public class Constants {
 
         public class Elevator {
                 public static final String CANBUS = "DriveTrain";
-                public static final double ROTATIONS_PER_METER = 50; // FIXME real value
-                public static final double MAX_HEIGHT = 1.0; // FIXME real value
+                public static final double GEAR_RATIO = 9;
+                public static final double DRUM_RADIUS = 0.02865;
+                public static final double MAX_HEIGHT = 0.617;
         }
 
         public class AlgaeArm {
                 public static final String CANBUS = "DriveTrain";
-                public static final double ENCODER_OFFSET = 0.229-Units.radiansToRotations(1);
+                public static final double ENCODER_OFFSET = -0.2060546875-Units.radiansToRotations(1);
 
-                public static final double PIVOT_GEAR_RATIO = 125; // "🫣 it's like 150" - toby
-                public static final double MIN_ANGLE = -0.85;
-                public static final double MAX_ANGLE = 0.85;
+                public static final double PIVOT_GEAR_RATIO = 5.0 * 6.0 * (57/14); // "🫣 it's like 150" - toby
+                public static final double MIN_ANGLE = -0.8;
+                public static final double MAX_ANGLE = 1.9;
         }
 
         public static class Vision {

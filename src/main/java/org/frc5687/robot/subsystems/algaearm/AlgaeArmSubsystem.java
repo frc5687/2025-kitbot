@@ -25,20 +25,18 @@ public class AlgaeArmSubsystem extends OutliersSubsystem<AlgaeInputs, AlgaeOutpu
         _outputs.setpoint = setpoint;
     }
 
-    public void startIdle() {
-        _outputs.innerWheelVolts = -10;
-        _outputs.outerWheelRPM = 0;
+    public void startIdleNoAlgae() {
+        _outputs.wheelVolts = 0;
+        
     }
 
-    public void spinToRPM(double rpm) {
-        _outputs.outerWheelRPM = rpm;
-    }
 
+    public void startIdle(){
+        _outputs.wheelVolts = -1;
+    }
     public void setInnerWheelVoltage(double voltage) {
-        _outputs.innerWheelVolts = voltage;
+        _outputs.wheelVolts = voltage;
     }
 
-    public double getRPM() {
-        return _inputs.outerWheelRPM;
-    }
+   
 }

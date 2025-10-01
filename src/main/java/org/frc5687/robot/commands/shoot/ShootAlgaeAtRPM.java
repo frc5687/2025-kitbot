@@ -20,24 +20,13 @@ public class ShootAlgaeAtRPM extends OutliersCommand {
     }
     @Override
     public void initialize() {
-        _algae.spinToRPM(_rpm);
-        _spinUpTime = Optional.empty();
+       _algae.setInnerWheelVoltage(12);
     }
 
     @Override
-    protected void execute(double timestamp) {
-        if (_spinUpTime.isEmpty() && Math.abs(_rpm - _algae.getRPM()) < 50) {
-            _spinUpTime = Optional.of(Timer.getFPGATimestamp());
-            _algae.setInnerWheelVoltage(12);
-        }
-    }
-
+    public void execute(double timestamp){}
     @Override
     public boolean isFinished() {
-        if (_spinUpTime.isEmpty()) {
-            return false;
-        } else {
-            return Timer.getFPGATimestamp() - _spinUpTime.get() > 1;
-        }
+        return _algae.algaeDetected();
     }
 }

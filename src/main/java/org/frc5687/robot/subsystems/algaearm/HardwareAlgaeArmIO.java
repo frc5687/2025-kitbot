@@ -15,6 +15,7 @@ import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.MotionMagicTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.PositionTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
+import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.CANcoder;
 import com.ctre.phoenix6.hardware.CANrange;
 import com.ctre.phoenix6.hardware.TalonFX;
@@ -28,6 +29,7 @@ import edu.wpi.first.math.filter.Debouncer.DebounceType;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularVelocity;
+import edu.wpi.first.units.measure.Voltage;
 
 import org.frc5687.robot.Constants;
 import org.frc5687.robot.RobotMap;
@@ -38,11 +40,10 @@ import org.frc5687.robot.util.TunableDouble;
 
 public class HardwareAlgaeArmIO implements SubsystemIO<AlgaeInputs, AlgaeOutputs>, EpilogueLog {
     private final TalonFX _pivotMotor;
-    private final TalonFX _outerWheelMotor;
-    private final TalonSRX _innerWheelMotor;
+    private final TalonFX _innerWheelMotor;
 
     private final PositionTorqueCurrentFOC _pivotFOC = new PositionTorqueCurrentFOC(0);
-    private final VelocityTorqueCurrentFOC _wheelFOC = new VelocityTorqueCurrentFOC(0).withUpdateFreqHz(1000.0);
+    private final VoltageOut _wheelVoltageOut = new VoltageOut(0);
 
     private final CANcoder _cancoder;
     private final StatusSignal<Angle> _absoluteAngle;
@@ -51,8 +52,8 @@ public class HardwareAlgaeArmIO implements SubsystemIO<AlgaeInputs, AlgaeOutputs
     private final StatusSignal<Boolean> _isDetected;
     private final Debouncer _debouncer;
 
-    private final TunableDouble pivot_kP = new TunableDouble("AlgaeArm", "Pivot kP", 300);
-    private final TunableDouble pivot_kD = new TunableDouble("AlgaeArm", "Pivot kD", 35.25);
+    private final TunableDouble pivot_kP = new TunableDouble("AlgaeArm", "Pivot kP", 10);
+    private final TunableDouble pivot_kD = new TunableDouble("AlgaeArm", "Pivot kD", 0);
     private final TunableDouble pivot_kG = new TunableDouble("AlgaeArm", "Pivot Gravity Feedforward", 2.8);
 
     private final TunableDouble wheel_kP = new TunableDouble("AlgaeArm", "Wheel kP", 2);
@@ -77,13 +78,11 @@ public class HardwareAlgaeArmIO implements SubsystemIO<AlgaeInputs, AlgaeOutputs
         _pivotMotor = new TalonFX(RobotMap.CAN.TALONFX.ALGAE_PIVOT, Constants.AlgaeArm.CANBUS);
         configureMotor(_pivotMotor, true, true);
         _pivotMotor.getConfigurator().apply(new Slot0Configs().withKP(pivot_kP.get()).withKD(pivot_kD.get()));
-
-        _outerWheelMotor = new TalonFX(RobotMap.CAN.TALONFX.ALGAE_OUTER_WHEEL, Constants.AlgaeArm.CANBUS);
-        configureMotor(_outerWheelMotor, true, false);
-        _outerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKI(wheel_kI.get()).withKV(wheel_kV.get()).withKS(wheel_kS.get()));
-        _wheelRPM = _outerWheelMotor.getVelocity();
-
-        _innerWheelMotor = new TalonSRX(RobotMap.CAN.TALONSRX.ALGAE_INNER_WHEEL);
+        _innerWheelMotor = new TalonFX(RobotMap.CAN.TALONFX.ALGAE_WHEEL, Constants.AlgaeArm.CANBUS);
+        configureMotor(_innerWheelMotor, true, false);
+        _innerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKI(wheel_kI.get()).withKS(wheel_kS.get()).withKV(wheel_kV.get()));
+        _wheelRPM = _innerWheelMotor.getVelocity();
+        
     }
 
 
@@ -92,22 +91,23 @@ public class HardwareAlgaeArmIO implements SubsystemIO<AlgaeInputs, AlgaeOutputs
         StatusSignal.refreshAll(_absoluteAngle, _isDetected, _wheelRPM);
         inputs.angleRads = _absoluteAngle.getValue().in(Radians);
         inputs.algaeDetected = _debouncer.calculate(_isDetected.getValue());
-        inputs.outerWheelRPM = _wheelRPM.getValue().in(RevolutionsPerSecond) * 60;
+        inputs.wheelRPM = _wheelRPM.getValueAsDouble();
         gravityFeedforward = Math.cos(inputs.angleRads) * pivot_kG.get();
     }
 
     @Override
     public void writeOutputs(AlgaeOutputs outputs) {
         _pivotMotor.setControl(_pivotFOC.withPosition(Units.radiansToRotations(outputs.setpoint.armAngle)).withFeedForward(gravityFeedforward));
-        _outerWheelMotor.setControl(_wheelFOC.withVelocity(outputs.outerWheelRPM / 60));
-        _innerWheelMotor.set(TalonSRXControlMode.PercentOutput, outputs.innerWheelVolts / 12);
+        
+        
+        _innerWheelMotor.setControl(_wheelVoltageOut.withOutput(outputs.wheelVolts));
         if (pivot_kP.hasChanged() || pivot_kD.hasChanged()) {
             // update pivot motor pid
             _pivotMotor.getConfigurator().apply(new Slot0Configs().withKP(pivot_kP.get()).withKD(pivot_kD.get()));
         }
         if (wheel_kP.hasChanged() || wheel_kV.hasChanged() || wheel_kS.hasChanged() || wheel_kI.hasChanged()) {
             // update wheel pid
-            _outerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKI(wheel_kI.get()).withKV(wheel_kV.get()).withKS(wheel_kS.get()));
+            _innerWheelMotor.getConfigurator().apply(new Slot0Configs().withKP(wheel_kP.get()).withKI(wheel_kI.get()).withKV(wheel_kV.get()).withKS(wheel_kS.get()));
         }
         log("arm setpoint (rad)", outputs.setpoint.armAngle);
     }
@@ -125,8 +125,11 @@ public class HardwareAlgaeArmIO implements SubsystemIO<AlgaeInputs, AlgaeOutputs
         canrangeConfigs.ToFParams.UpdateMode = UpdateModeValue.ShortRange100Hz;
         canrangeConfigs.FovParams.FOVRangeX = 7;
         canrangeConfigs.FovParams.FOVRangeY = 7;
-        canrangeConfigs.ProximityParams.ProximityThreshold = 0.08;
-        canrangeConfigs.ProximityParams.ProximityHysteresis = 0.02;
+        canrangeConfigs.FovParams.FOVCenterX = 7;
+        canrangeConfigs.FovParams.FOVCenterY = 7;
+
+        canrangeConfigs.ProximityParams.ProximityThreshold = 0.15;
+        // canrangeConfigs.ProximityParams.ProximityHysteresis = 0.1;
         range.getConfigurator().apply(canrangeConfigs);
     }
 

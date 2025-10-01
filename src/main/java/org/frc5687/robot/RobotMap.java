@@ -31,12 +31,9 @@ public class RobotMap {
             public static final int WEST_ELEVATOR = 9;
 
             public static final int ALGAE_PIVOT = 10;
-            public static final int ALGAE_OUTER_WHEEL = 11;
+            public static final int ALGAE_WHEEL = 11;
         }
 
-        public static class TALONSRX {
-            public static final int ALGAE_INNER_WHEEL = 10;
-        }
 
         public static class CANCODER {
             public static final int ENCODER_SE = 0;

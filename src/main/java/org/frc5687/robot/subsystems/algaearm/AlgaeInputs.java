@@ -8,8 +8,8 @@ public class AlgaeInputs extends BaseInputs {
     @Logged(name = "Arm Angle (rads)", importance = Logged.Importance.CRITICAL)
     public double angleRads = 0;
 
-    @Logged(name = "Measured Outer Wheel RPM", importance = Logged.Importance.DEBUG)
-    public double outerWheelRPM = 0;
+    @Logged(name = "Measured Wheel RPM", importance = Logged.Importance.DEBUG)
+    public double wheelRPM = 0;
 
     @Logged(importance = Logged.Importance.CRITICAL)
     public boolean algaeDetected = false;

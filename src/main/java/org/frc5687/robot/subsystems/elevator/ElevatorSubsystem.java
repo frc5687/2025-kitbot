@@ -22,6 +22,13 @@ public class ElevatorSubsystem extends OutliersSubsystem<ElevatorInputs, Elevato
         return _inputs.heightMeters;
     }
 
+    public boolean isAtDesiredHeight(){
+        if(Math.abs(_outputs.desiredHeight - getElevatorHeight()) < 0.02){
+            return true;
+        }else{
+            return false;
+        }
+    }
     public void goToSetpoint(ElevatorSetpoint setpoint) {
         _outputs.desiredHeight = setpoint.height;
     }

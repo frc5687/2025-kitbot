@@ -14,6 +14,8 @@ import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
+
+import edu.wpi.first.math.util.Units;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.Current;
 
@@ -41,14 +43,14 @@ public class HardwareElevatorIO implements ElevatorIO {
     // tunable parameters
     private TunableDouble _positionDifferenceThreshold = new TunableDouble("Elevator", "Safety Threshold", 0.05);
 
-    private TunableDouble _kP = new TunableDouble("Elevator", "kP", 350);
+    private TunableDouble _kP = new TunableDouble("Elevator", "kP", 13);
     private TunableDouble _kI = new TunableDouble("Elevator", "kI", 0);
-    private TunableDouble _kD = new TunableDouble("Elevator", "kD", 7);
-    private TunableDouble _kG = new TunableDouble("Elevator", "kG", 9.5);
+    private TunableDouble _kD = new TunableDouble("Elevator", "kD", 1);
+    private TunableDouble _kG = new TunableDouble("Elevator", "kG", -1);
 
-    // private TunableDouble _motionMagicVelocity = new TunableDouble("Elevator", "Motion Magic Velocity (rot.sec)", 1000);
-    // private TunableDouble _motionMagicAcceleration = new TunableDouble("Elevator", "Motion Magic Accel (rot.sec^2)", 1000);
-    // private TunableDouble _motionMagicJerk = new TunableDouble("Elevator", "Motion Magic Jerk (rot.sec^3)", 1000);
+    private TunableDouble _motionMagicVelocity = new TunableDouble("Elevator", "Motion Magic Velocity (rot.sec)", 1000);
+    private TunableDouble _motionMagicAcceleration = new TunableDouble("Elevator", "Motion Magic Accel (rot.sec^2)", 1000);
+    private TunableDouble _motionMagicJerk = new TunableDouble("Elevator", "Motion Magic Jerk (rot.sec^3)", 1000);
 
     // safety trip
     private boolean _safetyTripped = false;
@@ -71,16 +73,23 @@ public class HardwareElevatorIO implements ElevatorIO {
 
         configureMotor(_eastMotor, true);
         configureMotor(_westMotor, false);
-        _westMotor.setControl(_westFollowerRequest);
+        //_westMotor.setControl(_westFollowerRequest);
     }
 
     @Override
     public void updateInputs(ElevatorInputs inputs) {
         StatusSignal.refreshAll(_eastPosition, _westPosition, _eastCurrent, _westCurrent);
 
-        double metersPerRotation = 1.0 / Constants.Elevator.ROTATIONS_PER_METER;
-        double eastPositionMeters = _eastPosition.getValue().in(Rotations) * metersPerRotation;
-        double westPositionMeters = _westPosition.getValue().in(Rotations) * metersPerRotation;
+        
+        double eastPositionMeters =
+                Units.rotationsToRadians(_eastPosition.getValueAsDouble())
+                        * Constants.Elevator.DRUM_RADIUS
+                        / Constants.Elevator.GEAR_RATIO;
+
+        double westPositionMeters =
+                Units.rotationsToRadians(_westPosition.getValueAsDouble())
+                        * Constants.Elevator.DRUM_RADIUS
+                        / Constants.Elevator.GEAR_RATIO;
 
         inputs.heightMeters = (eastPositionMeters + westPositionMeters) / 2.0;
         if (Math.abs(eastPositionMeters - westPositionMeters) > _positionDifferenceThreshold.get()) {
@@ -105,21 +114,25 @@ public class HardwareElevatorIO implements ElevatorIO {
             _westMotor.getConfigurator().apply(config);
         }
 
-        // if (_motionMagicVelocity.hasChanged() || _motionMagicAcceleration.hasChanged()
-        //         || _motionMagicJerk.hasChanged()) {
-        //     // reconfigure motion magic constants
-        //     MotionMagicConfigs configs = new MotionMagicConfigs()
-        //             .withMotionMagicCruiseVelocity(_motionMagicVelocity.get())
-        //             .withMotionMagicAcceleration(_motionMagicAcceleration.get())
-        //             .withMotionMagicJerk(_motionMagicJerk.get());
+        if (_motionMagicVelocity.hasChanged() || _motionMagicAcceleration.hasChanged()
+                || _motionMagicJerk.hasChanged()) {
+            // reconfigure motion magic constants
+            MotionMagicConfigs configs = new MotionMagicConfigs()
+                    .withMotionMagicCruiseVelocity(_motionMagicVelocity.get())
+                    .withMotionMagicAcceleration(_motionMagicAcceleration.get())
+                    .withMotionMagicJerk(_motionMagicJerk.get());
 
-        //     _eastMotor.getConfigurator().apply(configs);
-        //     _westMotor.getConfigurator().apply(configs);
-        // }
-
+            _eastMotor.getConfigurator().apply(configs);
+            _westMotor.getConfigurator().apply(configs);
+        }
+        double eastRotations = 
+        Units.radiansToRotations(outputs.desiredHeight / Constants.Elevator.DRUM_RADIUS)
+                        * Constants.Elevator.GEAR_RATIO;
         _eastMotor.setControl(
-                _eastPositionTorqueRequest.withPosition(outputs.desiredHeight * Constants.Elevator.ROTATIONS_PER_METER)
+                _eastPositionTorqueRequest.withPosition(eastRotations)
                         .withFeedForward(_kG.get()));
+        _westMotor.setControl(_westFollowerRequest);
+        
     }
 
     private void configureMotor(TalonFX motor, boolean isInverted) {
@@ -131,9 +144,9 @@ public class HardwareElevatorIO implements ElevatorIO {
 
         config.Voltage.withPeakForwardVoltage(Volts.of(12)).withPeakReverseVoltage(Volts.of(-12));
 
-        // config.MotionMagic.MotionMagicCruiseVelocity = _motionMagicVelocity.get();
-        // config.MotionMagic.MotionMagicAcceleration = _motionMagicAcceleration.get();
-        // config.MotionMagic.MotionMagicJerk = _motionMagicJerk.get();
+        config.MotionMagic.MotionMagicCruiseVelocity = _motionMagicVelocity.get();
+        config.MotionMagic.MotionMagicAcceleration = _motionMagicAcceleration.get();
+        config.MotionMagic.MotionMagicJerk = _motionMagicJerk.get();
 
         config.Slot0.kP = _kP.get();
         config.Slot0.kI = _kI.get();
