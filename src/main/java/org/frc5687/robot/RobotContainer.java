@@ -32,10 +32,10 @@ public class RobotContainer implements EpilogueLog {
     public RobotContainer(Robot robot) {
         _robot = robot;
 
-        DriveIO driveIO =
-                RobotBase.isSimulation()
-                        ? new SimDriveIO(RobotMap.CAN.PIGEON.PIGEON)
-                        : new CTREDriveIO(RobotMap.CAN.PIGEON.PIGEON, Constants.SwerveModule.CAN_BUS);
+        DriveIO driveIO =new SimDriveIO(RobotMap.CAN.PIGEON.PIGEON);
+                // RobotBase.isSimulation()
+                //         ? new SimDriveIO(RobotMap.CAN.PIGEON.PIGEON)
+                //         : new CTREDriveIO(RobotMap.CAN.PIGEON.PIGEON, Constants.SwerveModule.CAN_BUS);
 
         _drive = new DriveSubsystem(this, driveIO, Constants.DriveTrain.MODULE_LOCATIONS);
         _frontCamera = new PhotonCamera("FrontCamera");
@@ -51,16 +51,16 @@ public class RobotContainer implements EpilogueLog {
         configureDefaultCommands();
     }
     private void configureDefaultCommands() {
-        _drive.setDefaultCommand(
-                new TeleopDriveCommand(
-                        _drive,
-                        () -> -modifyAxis(_oi.getDriverController().getLeftY()) * Constants.DriveTrain.MAX_MPS,
-                        () -> -modifyAxis(_oi.getDriverController().getLeftX()) * Constants.DriveTrain.MAX_MPS,
-                        () -> modifyAxis(_oi.getDriverController().getRightX()) * Constants.DriveTrain.MAX_MPS * -1.0,
-                        () -> true // Always field relative
-                        ));
-        // _elevator.setDefaultCommand();
-        _algae.setDefaultCommand(new IdleAlgae(_algae));
+        // _drive.setDefaultCommand(
+        //         new TeleopDriveCommand(
+        //                 _drive,
+        //                 () -> -modifyAxis(_oi.getDriverController().getLeftY()) * Constants.DriveTrain.MAX_MPS,
+        //                 () -> -modifyAxis(_oi.getDriverController().getLeftX()) * Constants.DriveTrain.MAX_MPS,
+        //                 () -> modifyAxis(_oi.getDriverController().getRightX()) * Constants.DriveTrain.MAX_MPS * -1.0,
+        //                 () -> true // Always field relative
+        //                 ));
+        // // _elevator.setDefaultCommand();
+        // _algae.setDefaultCommand(new IdleAlgae(_algae));
        }
 
     public Command getAutonomousCommand() {

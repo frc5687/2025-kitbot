@@ -59,6 +59,10 @@ public class RobotMap {
      * unique.
      */
     public static class PWM {
+        public static class SERVO {
+            public static final int HOOD = 0;
+
+        }
     }
 
     /**
