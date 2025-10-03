@@ -1,6 +1,7 @@
 package org.frc5687.robot.subsystems.hoodshooter;
 
 import org.frc5687.robot.RobotMap;
+import org.frc5687.robot.RobotMap.PWM.SERVO;
 
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.controls.Follower;
@@ -19,10 +20,9 @@ public class HardwareHoodShooterIO implements HoodShooterIO{
     private final VelocityTorqueCurrentFOC _velocityControl;
     private final Follower _shooterFollower;
 
-    private final
+    private final Servo _servo;
     private final StatusSignal<AngularVelocity> _shooterVelocity;
 
-    Servo _servo;
     public HardwareHoodShooterIO(){
         _servo = new Servo(RobotMap.PWM.SERVO.HOOD);
         _shooter1 = new TalonFX(20, "rio");
@@ -41,7 +41,7 @@ public class HardwareHoodShooterIO implements HoodShooterIO{
         StatusSignal.refreshAll(_shooterVelocity);
         inputs.shooterRPM = Units.radiansPerSecondToRotationsPerMinute(_shooterVelocity.getValueAsDouble());
 
-        inputs.
+        
     }
 
     @Override

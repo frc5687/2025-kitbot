@@ -13,6 +13,8 @@ import org.frc5687.robot.subsystems.drive.DriveSubsystem;
 import org.frc5687.robot.subsystems.drive.SimDriveIO;
 import org.frc5687.robot.subsystems.elevator.ElevatorSubsystem;
 import org.frc5687.robot.subsystems.elevator.HardwareElevatorIO;
+import org.frc5687.robot.subsystems.hoodshooter.HardwareHoodShooterIO;
+import org.frc5687.robot.subsystems.hoodshooter.HoodShooterSubsystem;
 
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -27,6 +29,7 @@ public class RobotContainer implements EpilogueLog {
     private final AlgaeArmSubsystem _algae;
     private final ElevatorSubsystem _elevator;
     private final PhotonCamera _frontCamera;
+    private final HoodShooterSubsystem _hoodShooter;
     // private final PhotonCamera _backCamera;
 
     public RobotContainer(Robot robot) {
@@ -43,6 +46,7 @@ public class RobotContainer implements EpilogueLog {
         _elevator = new ElevatorSubsystem(this, new HardwareElevatorIO());
         _algae = new AlgaeArmSubsystem(this, new HardwareAlgaeArmIO());
 
+        _hoodShooter = new HoodShooterSubsystem(this, new HardwareHoodShooterIO());
         // _vision = new VisionSubsystem(this, new HardwareVisionIO(_drive), _drive);
 
         _oi = new OperatorInterface();
@@ -86,6 +90,10 @@ public class RobotContainer implements EpilogueLog {
 
     public ElevatorSubsystem getElevator() {
         return _elevator;
+    }
+
+    public HoodShooterSubsystem getHoodShooter(){
+        return _hoodShooter;
     }
 
     @Override

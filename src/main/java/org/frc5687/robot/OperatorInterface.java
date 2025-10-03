@@ -1,5 +1,6 @@
 package org.frc5687.robot;
 
+import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 
@@ -13,10 +14,10 @@ import org.frc5687.robot.subsystems.elevator.ElevatorSetpoint;
 ;
 
 public class OperatorInterface {
-    private final CommandPS5Controller _driverController;
+    private final CommandXboxController _driverController;
 
     public OperatorInterface() {
-        _driverController = new CommandPS5Controller(0);
+        _driverController = new CommandXboxController(0);
     }
 
     public void configureCommandMapping(RobotContainer container) {
@@ -24,16 +25,18 @@ public class OperatorInterface {
         // _driverController.cross().whileTrue(new AimAtProcessor(container.getAlgae(), container.getElevator()));
         // _driverController.R2().whileTrue(new ShootAlgaeAtRPM(container.getAlgae(), 2000));
         // _driverController.triangle().whileTrue(new AimAtReef(container.getAlgae(), container.getElevator()));
-        _driverController.square().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.MID));
-        _driverController.cross().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.DOWN));
-        _driverController.triangle().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.L1));
-        _driverController.circle().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.BARGE));
+        // _driverController.square().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.MID));
+        // _driverController.cross().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.DOWN));
+        // _driverController.triangle().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.L1));
+        // _driverController.circle().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.BARGE));
 
+        _driverController.leftTrigger().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(0)));
+        _driverController.rightTrigger().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(1)));
 
         
     }
 
-    public CommandPS5Controller getDriverController() {
+    public CommandXboxController getDriverController() {
         return _driverController;
     }
 }
