@@ -6,8 +6,8 @@ import edu.wpi.first.epilogue.Logged;
 
 public class HoodShooterOutputs extends BaseOutputs{
     
-     @Logged(name = "Shooter Target RPM", importance = Logged.Importance.DEBUG)
-    public double targetRPM = 0.0;
+     @Logged(name = "Shooter dutycycle", importance = Logged.Importance.DEBUG)
+    public double dutycycle = 0.0;
 
     @Logged(name = "Hood Position (m)", importance = Logged.Importance.DEBUG)
     public double hoodTargetPosition = 0.0;

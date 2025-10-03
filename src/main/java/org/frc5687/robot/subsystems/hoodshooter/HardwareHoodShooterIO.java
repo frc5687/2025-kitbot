@@ -4,6 +4,7 @@ import org.frc5687.robot.RobotMap;
 import org.frc5687.robot.RobotMap.PWM.SERVO;
 
 import com.ctre.phoenix6.StatusSignal;
+import com.ctre.phoenix6.controls.DutyCycleOut;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.TalonFX;
@@ -17,7 +18,8 @@ public class HardwareHoodShooterIO implements HoodShooterIO{
     private final TalonFX _shooter1;
     private final TalonFX _shooter2;
     private final double _targetRPM;
-    private final VelocityTorqueCurrentFOC _velocityControl;
+    // private final VelocityTorqueCurrentFOC _velocityControl;
+    private final DutyCycleOut _dutyCycle;
     private final Follower _shooterFollower;
 
     private final Servo _servo;
@@ -25,14 +27,16 @@ public class HardwareHoodShooterIO implements HoodShooterIO{
 
     public HardwareHoodShooterIO(){
         _servo = new Servo(RobotMap.PWM.SERVO.HOOD);
-        _shooter1 = new TalonFX(20, "rio");
-        _shooter2 = new TalonFX(21, "rio");
+        _shooter1 = new TalonFX(25, "hoodshooter");
+        _shooter2 = new TalonFX(26, "hoodshooter");
 
+        
         _targetRPM = 0.0;
 
         _shooterVelocity = _shooter1.getVelocity();
-        _velocityControl = new VelocityTorqueCurrentFOC(0.0);
-        _shooterFollower = new Follower(20, true);
+        _dutyCycle = new DutyCycleOut(0.0);
+        // _velocityControl = new VelocityTorqueCurrentFOC(0.0);
+        _shooterFollower = new Follower(20, false);
     }
 
     
@@ -49,8 +53,9 @@ public class HardwareHoodShooterIO implements HoodShooterIO{
         
         _servo.setPosition(outputs.hoodTargetPosition);
 
-        _shooter1.setControl(_velocityControl.withVelocity(Units.rotationsPerMinuteToRadiansPerSecond(_targetRPM)));
-        _shooter2.setControl(_shooterFollower);
+        // _shooter1.setControl(_velocityControl.withVelocity(Units.rotationsPerMinuteToRadiansPerSecond(_targetRPM)));
+        _shooter1.setControl(_dutyCycle.withOutput(outputs.dutycycle));
+        _shooter2.setControl(_dutyCycle.withOutput(outputs.dutycycle));
     }
 
     @Override

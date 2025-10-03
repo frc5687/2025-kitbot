@@ -11,7 +11,7 @@ import org.frc5687.robot.commands.intake.GroundIntakeAlgae;
 import org.frc5687.robot.commands.shoot.ShootAlgaeAtRPM;
 import org.frc5687.robot.subsystems.elevator.ElevatorSetpoint;
 
-;
+
 
 public class OperatorInterface {
     private final CommandXboxController _driverController;
@@ -33,7 +33,11 @@ public class OperatorInterface {
         _driverController.leftTrigger().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(0)));
         _driverController.rightTrigger().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(1)));
 
-        
+        _driverController.x().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-1.0)));
+        _driverController.y().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.75)));
+        _driverController.b().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.5)));
+        _driverController.a().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.25)));
+
     }
 
     public CommandXboxController getDriverController() {
