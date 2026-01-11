@@ -15,4 +15,5 @@ public enum ElevatorSetpoint {
     ElevatorSetpoint(double height) {
         this.height = height;
     }
+
 }

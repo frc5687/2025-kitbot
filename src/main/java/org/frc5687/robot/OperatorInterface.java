@@ -5,42 +5,44 @@ import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 
 import org.frc5687.robot.commands.aim.AimAtProcessor;
-import org.frc5687.robot.commands.aim.AimAtReef;
 import org.frc5687.robot.commands.elevator.elevatorSetpoint;
 import org.frc5687.robot.commands.intake.GroundIntakeAlgae;
 import org.frc5687.robot.commands.shoot.ShootAlgaeAtRPM;
 import org.frc5687.robot.subsystems.elevator.ElevatorSetpoint;
+import org.frc5687.robot.util.TunableDouble;
 
 
 
 public class OperatorInterface {
-    private final CommandXboxController _driverController;
+    private final CommandPS5Controller _driverController;
+    private final TunableDouble angleSetpoint = new TunableDouble("hoodshooter", "angle setpoint", 0.25);
+    private final TunableDouble angleSetpoint2 = new TunableDouble("hoodshooter", "angle setpoint2", 0.5);
+
+    private final TunableDouble speed = new TunableDouble("hoodshooter", "speed", 0.0);
+    private final TunableDouble speed2 = new TunableDouble("hoodshooter", "speed2", 0.0);
+
 
     public OperatorInterface() {
-        _driverController = new CommandXboxController(0);
+        _driverController = new CommandPS5Controller(0);
     }
 
     public void configureCommandMapping(RobotContainer container) {
-        // _driverController.L2().whileTrue(new GroundIntakeAlgae(container.getAlgae(), container.getElevator()));
-        // _driverController.cross().whileTrue(new AimAtProcessor(container.getAlgae(), container.getElevator()));
-        // _driverController.R2().whileTrue(new ShootAlgaeAtRPM(container.getAlgae(), 2000));
-        // _driverController.triangle().whileTrue(new AimAtReef(container.getAlgae(), container.getElevator()));
-        // _driverController.square().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.MID));
-        // _driverController.cross().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.DOWN));
-        // _driverController.triangle().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.L1));
-        // _driverController.circle().onTrue(new elevatorSetpoint(container.getElevator(), ElevatorSetpoint.BARGE));
+        _driverController.L2().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(angleSetpoint2.get())));
 
-        _driverController.leftTrigger().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(0)));
-        _driverController.rightTrigger().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(1)));
+        _driverController.L1().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(0)));
+        _driverController.R1().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(1)));
+        _driverController.R2().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(angleSetpoint.get())));
 
-        _driverController.x().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-1.0)));
-        _driverController.y().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.75)));
-        _driverController.b().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.5)));
-        _driverController.a().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.25)));
+        // _driverController.x().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-1.0)));
+        // _driverController.y().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.75)));
+        // _driverController.b().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.5)));
+        // _driverController.a().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(0.0)));
+         _driverController.cross().whileTrue(new InstantCommand(()-> container.getHoodShooter().goToSpeed(speed.get())));
+         _driverController.circle().whileTrue(new InstantCommand(()-> container.getHoodShooter().goToSpeed(speed2.get())));
 
     }
 
-    public CommandXboxController getDriverController() {
+    public CommandPS5Controller getDriverController() {
         return _driverController;
     }
 }

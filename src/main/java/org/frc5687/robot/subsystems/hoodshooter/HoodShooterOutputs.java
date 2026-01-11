@@ -11,4 +11,7 @@ public class HoodShooterOutputs extends BaseOutputs{
 
     @Logged(name = "Hood Position (m)", importance = Logged.Importance.DEBUG)
     public double hoodTargetPosition = 0.0;
+
+    @Logged(name = "speed", importance = Logged.Importance.DEBUG)
+    public double speed = 0.0;
 }

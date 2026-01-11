@@ -250,6 +250,11 @@ public class Constants {
                 public static final double MAX_HEIGHT = 0.617;
         }
 
+
+        public class HoodShooter{
+                public static final double HOOD_GEAR_RATIO = (30/24) * (36/18);
+                public static final double DRUM_GEAR_RATIO = 0.8;
+        }
         public class AlgaeArm {
                 public static final String CANBUS = "DriveTrain";
                 public static final double ENCODER_OFFSET = -0.2060546875-Units.radiansToRotations(1);

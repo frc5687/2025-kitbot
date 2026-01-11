@@ -24,11 +24,11 @@ public class RobotContainer implements EpilogueLog {
     private final Robot _robot;
     private final OperatorInterface _oi;
 
-    private final DriveSubsystem _drive;
+    //private final DriveSubsystem _drive;
 
-    private final AlgaeArmSubsystem _algae;
-    private final ElevatorSubsystem _elevator;
-    private final PhotonCamera _frontCamera;
+    // private final AlgaeArmSubsystem _algae;
+    // private final ElevatorSubsystem _elevator;
+    // private final PhotonCamera _frontCamera;
     private final HoodShooterSubsystem _hoodShooter;
     // private final PhotonCamera _backCamera;
 
@@ -40,11 +40,11 @@ public class RobotContainer implements EpilogueLog {
                 //         ? new SimDriveIO(RobotMap.CAN.PIGEON.PIGEON)
                 //         : new CTREDriveIO(RobotMap.CAN.PIGEON.PIGEON, Constants.SwerveModule.CAN_BUS);
 
-        _drive = new DriveSubsystem(this, driveIO, Constants.DriveTrain.MODULE_LOCATIONS);
-        _frontCamera = new PhotonCamera("FrontCamera");
+        // _drive = new DriveSubsystem(this, driveIO, Constants.DriveTrain.MODULE_LOCATIONS);
+        // _frontCamera = new PhotonCamera("FrontCamera");
 
-        _elevator = new ElevatorSubsystem(this, new HardwareElevatorIO());
-        _algae = new AlgaeArmSubsystem(this, new HardwareAlgaeArmIO());
+        // _elevator = new ElevatorSubsystem(this, new HardwareElevatorIO());
+        // _algae = new AlgaeArmSubsystem(this, new HardwareAlgaeArmIO());
 
         _hoodShooter = new HoodShooterSubsystem(this, new HardwareHoodShooterIO());
         // _vision = new VisionSubsystem(this, new HardwareVisionIO(_drive), _drive);
@@ -84,13 +84,13 @@ public class RobotContainer implements EpilogueLog {
     //     return _drive;
     // }
 
-    public AlgaeArmSubsystem getAlgae() {
-        return _algae;
-    }
+    // public AlgaeArmSubsystem getAlgae() {
+    //     return _algae;
+    // }
 
-    public ElevatorSubsystem getElevator() {
-        return _elevator;
-    }
+    // public ElevatorSubsystem getElevator() {
+    //     return _elevator;
+    // }
 
     public HoodShooterSubsystem getHoodShooter(){
         return _hoodShooter;
