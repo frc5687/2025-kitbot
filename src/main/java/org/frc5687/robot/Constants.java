@@ -254,6 +254,7 @@ public class Constants {
         public class HoodShooter{
                 public static final double HOOD_GEAR_RATIO = (30/24) * (36/18);
                 public static final double DRUM_GEAR_RATIO = 0.8;
+                public static final double HOOD_OFFSET = -0.36;
         }
         public class AlgaeArm {
                 public static final String CANBUS = "DriveTrain";

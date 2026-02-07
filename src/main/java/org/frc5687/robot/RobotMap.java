@@ -41,6 +41,7 @@ public class RobotMap {
             public static final int ENCODER_NW = 2;
             public static final int ENCODER_SW = 3;
             public static final int ALGAE_ENCODER = 10;
+            public static final int HOOD = 11;
         }
 
         public static class CANRANGE {

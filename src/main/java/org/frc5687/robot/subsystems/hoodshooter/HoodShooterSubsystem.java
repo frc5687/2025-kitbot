@@ -32,4 +32,7 @@ public class HoodShooterSubsystem extends OutliersSubsystem<HoodShooterInputs, H
     public void setDrumDutyCycle(double dutycycle){
         _outputs.dutycycle = MathUtil.clamp(dutycycle, -1.0, 1.0);
     }
+    public void setServoPosition(double angle){
+        _outputs.hoodTargetPosition = angle;
+    }
 }

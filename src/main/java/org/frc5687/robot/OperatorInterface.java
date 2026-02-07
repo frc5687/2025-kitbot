@@ -27,18 +27,21 @@ public class OperatorInterface {
     }
 
     public void configureCommandMapping(RobotContainer container) {
-        _driverController.L2().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(angleSetpoint2.get())));
+        // _driverController.L2().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(angleSetpoint2.get())));
 
-        _driverController.L1().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(0)));
-        _driverController.R1().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(1)));
-        _driverController.R2().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(angleSetpoint.get())));
+        // _driverController.L1().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(0)));
+        // _driverController.R1().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(1)));
+        // _driverController.R2().onTrue(new InstantCommand(()->container.getHoodShooter().goToSetpoint(angleSetpoint.get())));
 
+        _driverController.L1().onTrue(new InstantCommand(()->container.getHoodShooter().setServoPosition(angleSetpoint.get())));
         // _driverController.x().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-1.0)));
         // _driverController.y().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.75)));
         // _driverController.b().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(-0.5)));
         // _driverController.a().whileTrue(new InstantCommand(()-> container.getHoodShooter().setDrumDutyCycle(0.0)));
          _driverController.cross().whileTrue(new InstantCommand(()-> container.getHoodShooter().goToSpeed(speed.get())));
          _driverController.circle().whileTrue(new InstantCommand(()-> container.getHoodShooter().goToSpeed(speed2.get())));
+
+
 
     }
 
